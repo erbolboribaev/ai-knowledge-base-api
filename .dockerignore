@@ -7,3 +7,10 @@ __pycache__/
 tests/
 test_output.txt
 *.md
+
+
+frontend/node_modules
+frontend/dist
+.env
+.git
+venv

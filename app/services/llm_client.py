@@ -59,13 +59,14 @@ async def describe_image(base64_image: str, mime_type: str = "image/png") -> str
             {
                 "role": "user",
                 "content": [
-                    {
+                   {
                         "type": "text",
                         "text": (
-                            "Describe this image in detail and extract ALL visible text "
-                            "exactly as written. If it's a screenshot of text/document, "
-                            "transcribe the text fully and accurately. Respond with plain "
-                            "text only - no markdown formatting."
+                            "Transcribe ALL visible text from this image exactly as written, "
+                            "preserving the original language and spelling. If the image is a "
+                            "table or schedule, output it row by row, separating cells with ' | '. "
+                            "Do not describe the image, do not summarize and do not add anything "
+                            "that is not written in the image. Plain text only."
                         ),
                     },
                     {
@@ -75,8 +76,8 @@ async def describe_image(base64_image: str, mime_type: str = "image/png") -> str
                 ],
             }
         ],
-        temperature=0.2,
-        max_tokens=2048,
+        temperature=0.0,
+        max_tokens=4096,
     )
 
     return response.choices[0].message.content.strip()
