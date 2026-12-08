@@ -9,14 +9,21 @@ from app.models.chunk import Chunk
 from app.services.document_service import split_text_into_chunks
 from app.services.embedding_service import embed_texts
 
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
+from app.core.config import settings  # use the same import your project already uses
+
+# Worker engine without connection pooling: every task runs in a fresh event loop
+worker_engine = create_async_engine(settings.database_url, poolclass=NullPool)
+WorkerSession = async_sessionmaker(worker_engine, expire_on_commit=False)
 async def _process_document(document_id: str):
     """
     Hujjatni qayta ishlaydi: matnni bo'laklarga bo'ladi, har biriga
     embedding yaratadi va bazaga saqlaydi. Xato yuz bersa, hujjat
     holatini FAILED qilib belgilaydi (jimgina yo'qolib qolmasin).
     """
-    async with AsyncSessionLocal() as db:
+    async with WorkerSession() as db:
         result = await db.execute(
             select(Document).where(Document.id == uuid.UUID(document_id))
         )

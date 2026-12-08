@@ -23,10 +23,7 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.include_router(api_router, prefix="/api/v1")
 
 
-@app.get("/")
-async def root():
-    """Server ishlab turganini tekshirish uchun oddiy endpoint"""
-    return {"status": "ok", "app": settings.app_name}
+
 
 
 @app.get("/health")
@@ -58,3 +55,29 @@ async def health():
         status_code=200 if healthy else 503,
         content={"status": "ok" if healthy else "degraded", "checks": checks},
     )
+
+
+from pathlib import Path
+
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+
+
+class SPAStaticFiles(StaticFiles):
+    """Serve the built frontend; unknown paths fall back to index.html for client-side routing."""
+
+    async def get_response(self, path, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            # Keep real 404s for unknown API routes, fall back to the SPA for everything else
+            if exc.status_code == 404 and not path.startswith("api/"):
+                return await super().get_response("index.html", scope)
+            raise
+
+
+# Mounted last so API routes, /docs and /health keep working
+if STATIC_DIR.is_dir():
+    app.mount("/", SPAStaticFiles(directory=STATIC_DIR, html=True), name="frontend")
