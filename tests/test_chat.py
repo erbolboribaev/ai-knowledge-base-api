@@ -40,7 +40,7 @@ async def test_ask_with_no_documents_returns_fallback_message(client):
     assert response.status_code == 200
     data = response.json()
     assert data["sources"] == []
-    assert "topa olmadim" in data["answer"].lower() or "yuklanmagan" in data["answer"].lower()
+    assert "mos ma'lumot topilmadi" in data["answer"].lower()
 
 
 @pytest.mark.asyncio

@@ -1,32 +1,35 @@
-from sentence_transformers import SentenceTransformer
+import numpy as np
+from fastembed import TextEmbedding
+
 from app.core.config import settings
 
-# Model faqat bir marta, dastur ishga tushganda yuklanadi (og'ir operatsiya).
-# Har bir so'rovda qayta yuklash - ishlashni sekinlashtiradi, shuning uchun
-# modul darajasida bitta nusxa (singleton) sifatida saqlaymiz.
-_model: SentenceTransformer | None = None
+# Loaded once per process (lazy singleton): loading the ONNX model is expensive.
+_model: TextEmbedding | None = None
 
 
-def get_embedding_model() -> SentenceTransformer:
-    """Embedding modelini "lazy load" qiladi - faqat birinchi chaqirilganda yuklanadi"""
+def get_embedding_model() -> TextEmbedding:
+    """Lazily load the embedding model on first use."""
     global _model
     if _model is None:
-        _model = SentenceTransformer(settings.embedding_model)
+        _model = TextEmbedding(model_name=settings.embedding_model)
     return _model
 
 
+def _normalize(vectors: np.ndarray) -> np.ndarray:
+    """L2-normalize each row so cosine similarity behaves as before."""
+    norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+    return vectors / np.clip(norms, 1e-12, None)
+
+
 def embed_text(text: str) -> list[float]:
-    """Bitta matn bo'lagini 384-o'lchamli vektorga aylantiradi"""
-    model = get_embedding_model()
-    embedding = model.encode(text, normalize_embeddings=True)
-    return embedding.tolist()
+    """Convert one text into a 384-dimensional vector."""
+    return embed_texts([text])[0]
 
 
 def embed_texts(texts: list[str]) -> list[list[float]]:
-    """
-    Bir nechta matnni birdan vektorga aylantiradi - bitta-bitta chaqirishdan
-    ancha tezroq (batch processing), hujjatni bo'laklarga bo'lganda ishlatiladi.
-    """
+    """Convert several texts at once (batch); used when a document is split into chunks."""
+    if not texts:
+        return []
     model = get_embedding_model()
-    embeddings = model.encode(texts, normalize_embeddings=True)
-    return embeddings.tolist()
+    vectors = np.array(list(model.embed(texts, batch_size=32)))
+    return _normalize(vectors).tolist()

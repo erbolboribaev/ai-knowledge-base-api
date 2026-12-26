@@ -23,7 +23,7 @@ redis==5.2.1
 
 # LLM / embeddings
 groq==0.13.1
-sentence-transformers==3.3.1
+fastembed>=0.5,<1
 
 # PDF + OCR (needs tesseract-ocr and poppler-utils system packages)
 pypdf==5.1.0

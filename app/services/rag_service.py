@@ -13,14 +13,14 @@ from app.schemas.chat import SourceChunk, WebSource
 # Bundan past o'xshashlikdagi hujjat bo'laklari aloqasiz deb hisoblanadi
 # va context'ga qo'shilmaydi (masalan, boshqa mavzudagi hujjatlar tasodifan
 # eng yaqin natija sifatida tanlanib qolmasligi uchun).
-MIN_SIMILARITY_THRESHOLD = 0.3
+MIN_SIMILARITY_THRESHOLD = 0.2
 
 
 async def answer_question(
     db: AsyncSession,
     owner_id: uuid.UUID,
     question: str,
-    top_k: int = 3,
+    top_k: int = 6,
     use_web_search: bool = False,
 ):
     """
@@ -43,6 +43,8 @@ async def answer_question(
         .limit(top_k)
     )
     rows = result.all()
+
+    
 
     # Faqat minimal chegaradan yuqori o'xshashlikdagi natijalarni qoldiramiz
     relevant_rows = [
@@ -69,7 +71,7 @@ async def answer_question(
             web_sources.append(WebSource(title=r["title"], url=r["url"], snippet=r["snippet"]))
 
     if not context_chunks:
-        return "Sizda hali hujjat yuklanmagan yoki mos ma'lumot topilmadi.", [], []
+        return "Hujjatlaringizda bu savolga mos ma'lumot topilmadi.", [], []
 
     answer = await generate_answer(question, context_chunks)
 
